@@ -701,6 +701,10 @@ void main_loop(void)
     static int depth = 0;
     struct timeval tv, *tvp;
     struct timeval refresh_tv;
+#if HAVE_SSL
+    Sock *ssl_sock;
+    fd_set ssl_readable;
+#endif
     STATIC_STRING(low_memory_msg,
 	"% WARNING: memory is low.  Try reducing history sizes.", 0);
 
@@ -826,7 +830,33 @@ void main_loop(void)
          */
         active = readers;
         connected = writers;
+#if HAVE_SSL
+        FD_ZERO(&ssl_readable);
+        for (ssl_sock = hsock; ssl_sock; ssl_sock = ssl_sock->next) {
+            if (ssl_sock->ssl && ssl_sock->fd >= 0 &&
+                FD_ISSET(ssl_sock->fd, &readers) &&
+                SSL_pending(ssl_sock->ssl) > 0)
+            {
+                FD_SET(ssl_sock->fd, &ssl_readable);
+                tv = tvzero;
+                tvp = &tv;
+            }
+        }
+#endif
         count = tfselect(nfds, &active, &connected, NULL, tvp);
+#if HAVE_SSL
+        if (count >= 0) {
+            for (ssl_sock = hsock; ssl_sock; ssl_sock = ssl_sock->next) {
+                if (ssl_sock->fd >= 0 &&
+                    FD_ISSET(ssl_sock->fd, &ssl_readable) &&
+                    !FD_ISSET(ssl_sock->fd, &active))
+                {
+                    FD_SET(ssl_sock->fd, &active);
+                    count++;
+                }
+            }
+        }
+#endif
 
         if (count < 0) {
             /* select() must have exited due to error or interrupt. */
