@@ -68,6 +68,17 @@ if(NOT smoke_text MATCHES "Usage:")
         "Installed executable did not print usage information: ${smoke_text}")
 endif()
 
+execute_process(
+    COMMAND "${executable}" -f -n -v -c/quit
+    RESULT_VARIABLE non_tty_result
+    OUTPUT_VARIABLE non_tty_output
+    ERROR_VARIABLE non_tty_error
+    TIMEOUT 10)
+if(NOT non_tty_result EQUAL 0 OR
+        NOT non_tty_output STREQUAL "" OR NOT non_tty_error STREQUAL "")
+    message(FATAL_ERROR "Non-TTY startup did not exit quietly")
+endif()
+
 set(destdir_stage "${BUILD_DIR}/test-destdir")
 file(REMOVE_RECURSE "${destdir_stage}")
 execute_process(

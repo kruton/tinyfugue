@@ -49,13 +49,6 @@ int main(int argc, char *argv[])
     int autologin = -1, quietlogin = -1, autovisual = TRUE;
     String *scratch;
 
-    puts("");
-    puts(version);
-    if (*fork_version) {
-        printf("Fork version: %s\n", fork_version);
-    }
-    puts(copyright);
-
     while (--argc > 0 && (*++argv)[0] == '-') {
         if (!(*argv)[1]) { argc--; argv++; break; }
         for (opt = *argv + 1; *opt; )
@@ -115,6 +108,15 @@ int main(int argc, char *argv[])
 #if SOCKS
     SOCKSinit(argv0);  /* writes message to stdout */
 #endif
+    if (!isatty(STDIN_FILENO)) return 0;
+
+    puts("");
+    puts(version);
+    if (*fork_version) {
+        printf("Fork version: %s\n", fork_version);
+    }
+    puts(copyright);
+
     init_exename(argv0);
 
     SRAND(getpid() + time(NULL));	/* seed random generator */
